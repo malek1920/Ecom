@@ -15,6 +15,14 @@
             Quntity = quntity;
         }
 
+        public static OrderItem FromProduct(Ecom.Core.Entities.Product.Product product, int quantity)
+        {
+            if (product == null) throw new OrderValidationException("Un article du panier n’est plus disponible.");
+            if (quantity < 1) throw new OrderValidationException("La quantité doit être positive.");
+            var photo = product.Photos?.OrderBy(p => p.Id).FirstOrDefault()?.ImageName ?? "";
+            return new OrderItem(product.Id, photo, product.Name, product.NewPrice, quantity);
+        }
+
         public int ProductItemId { get; set; }
         public string MainImage { get; set; }
         public string ProductName { get; set; }

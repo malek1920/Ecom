@@ -16,12 +16,19 @@ namespace Ecom.infrastructure.Repositries
             _cache = cache;
         }
 
+        // Le cache est partagé par toutes les requêtes. Les verrous bornés le sont aussi.
+        private static readonly SemaphoreSlim[] Locks = Enumerable.Range(0, 128)
+            .Select(_ => new SemaphoreSlim(1, 1)).ToArray();
+        private static SemaphoreSlim Gate(string id) => Locks[(uint)StringComparer.Ordinal.GetHashCode(id) % Locks.Length];
+
         private static string Key(string id) => $"basket:{id}";
 
-        public Task<bool> DeleteBasketAsync(string id)
+        public async Task<bool> DeleteBasketAsync(string id)
         {
-            _cache.Remove(Key(id));
-            return Task.FromResult(true);
+            var gate = Gate(id);
+            await gate.WaitAsync();
+            try { _cache.Remove(Key(id)); return true; }
+            finally { gate.Release(); }
         }
 
         public Task<CustomerBasket> GetBasketAsync(string id)
@@ -35,8 +42,26 @@ namespace Ecom.infrastructure.Repositries
 
         public async Task<CustomerBasket> UpdateBasketAsync(CustomerBasket basket)
         {
-            _cache.Set(Key(basket.Id), JsonSerializer.Serialize(basket), TimeSpan.FromDays(3));
-            return await GetBasketAsync(basket.Id);
+            var gate = Gate(basket.Id);
+            await gate.WaitAsync();
+            try
+            {
+                _cache.Set(Key(basket.Id), JsonSerializer.Serialize(basket), TimeSpan.FromDays(3));
+                return await GetBasketAsync(basket.Id);
+            }
+            finally { gate.Release(); }
+        }
+        public async Task<T> CheckoutAsync<T>(string id, Func<CustomerBasket, Task<T>> createOrder)
+        {
+            var gate = Gate(id);
+            await gate.WaitAsync();
+            try
+            {
+                var order = await createOrder(await GetBasketAsync(id));
+                _cache.Remove(Key(id));
+                return order;
+            }
+            finally { gate.Release(); }
         }
     }
 }

@@ -11,12 +11,18 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Ecom.infrastructure", "Ecom
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Ecom.API", "Ecom.API\Ecom.API.csproj", "{D9C51B9C-B4A1-4270-9544-F46BEC9CB788}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Ecom.Tests", "Ecom.Tests\Ecom.Tests.csproj", "{AC6F5A5C-789B-4D74-9117-7E6AC9A7A4F6}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
 		Release|Any CPU = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{AC6F5A5C-789B-4D74-9117-7E6AC9A7A4F6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{AC6F5A5C-789B-4D74-9117-7E6AC9A7A4F6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{AC6F5A5C-789B-4D74-9117-7E6AC9A7A4F6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{AC6F5A5C-789B-4D74-9117-7E6AC9A7A4F6}.Release|Any CPU.Build.0 = Release|Any CPU
 		{FE1CA4DF-3776-4636-A049-BF47C7180614}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{FE1CA4DF-3776-4636-A049-BF47C7180614}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{FE1CA4DF-3776-4636-A049-BF47C7180614}.Release|Any CPU.ActiveCfg = Release|Any CPU

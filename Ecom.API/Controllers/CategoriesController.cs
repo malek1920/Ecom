@@ -1,4 +1,5 @@
-﻿using AutoMapper;
+﻿using Microsoft.AspNetCore.Authorization;
+using AutoMapper;
 using Ecom.API.Helper;
 using Ecom.Core.DTO;
 using Ecom.Core.Entities.Product;
@@ -46,6 +47,7 @@ namespace Ecom.API.Controllers
                 return BadRequest(ex.Message);
             }
         }
+        [Authorize(Roles = "Admin")]
         [HttpPost("add-category")]
         public async Task<IActionResult> add(CategoryDTO categoryDTO)
         {
@@ -61,6 +63,7 @@ namespace Ecom.API.Controllers
                 return BadRequest(ex.Message);
             }
         }
+        [Authorize(Roles = "Admin")]
         [HttpPut("update-category")]
         public async Task<IActionResult> update(UpdateCategoryDTO categoryDTO)
         {
@@ -76,11 +79,16 @@ namespace Ecom.API.Controllers
                 return BadRequest(ex.Message);
             }
         }
+        [Authorize(Roles = "Admin")]
         [HttpDelete("delete-category/{id}")]
         public async Task<IActionResult> delete(int id)
         {
             try
             {
+                var filter = new Ecom.Core.Sharing.ProductParams { CategoryId = id, pageSize = 1 };
+                if ((await work.productRepositry.GetAllAsync(filter)).Any())
+                    return Conflict(new { message = "Déplacez ou supprimez les produits de cette catégorie avant de la supprimer." });
+                if (await work.CategoryRepositry.GetByIdAsync(id) == null) return NotFound();
                 await work.CategoryRepositry.DeleteAsync(id);
                 return Ok(new ResponseAPI(200, "item has been deleted"));
             }

@@ -1,4 +1,5 @@
-﻿using Ecom.Core.DTO;
+﻿using Microsoft.AspNetCore.Authorization;
+using Ecom.Core.DTO;
 using Ecom.Core.interfaces;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -22,12 +23,13 @@ namespace Ecom.API.Controllers
             var result = await rating.GetAllRatingForProductAsync(productId);
             return Ok(result);
         }
+        [Authorize]
         [HttpPost("add-rating")]
         public async Task<IActionResult> add(RatingDTO ratings)
         {
             var email = User.FindFirst(ClaimTypes.Email)?.Value;
             var result = await rating.AddRatingAsync(ratings, email);
-            return result ? Ok() : BadRequest();
+            return result ? Ok() : BadRequest(new { message = "Avis déjà déposé ou produit indisponible." });
         }
     }
 }

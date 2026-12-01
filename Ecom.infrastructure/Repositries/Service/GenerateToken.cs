@@ -19,7 +19,7 @@ namespace Ecom.infrastructure.Repositries.Service
         {
             this.configuration = configuration;
         }
-        public string GetAndCreateToken(AppUser user)
+        public string GetAndCreateToken(AppUser user, IEnumerable<string> roles)
         {
 
             List<Claim> claims = new List<Claim>
@@ -28,19 +28,20 @@ namespace Ecom.infrastructure.Repositries.Service
         new Claim(ClaimTypes.Name, user.UserName),
     };
 
+            claims.AddRange(roles.Select(role => new Claim(ClaimTypes.Role, role)));
             string secret = configuration["Token:Secret"];
             if (string.IsNullOrEmpty(secret))
             {
                 throw new ArgumentNullException("Token secret is not configured");
             }
 
-            byte[] key = Encoding.ASCII.GetBytes(secret);
+            byte[] key = Encoding.UTF8.GetBytes(secret);
             SigningCredentials credentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature);
 
             SecurityTokenDescriptor tokenDescriptor = new SecurityTokenDescriptor
             {
                 Subject = new ClaimsIdentity(claims),
-                Expires = DateTime.Now.AddHours(30), // Adjust token expiration time as needed
+                Expires = DateTime.UtcNow.AddDays(1),
                 Issuer = configuration["Token:Issuer"],
                 SigningCredentials = credentials,
                 NotBefore = DateTime.UtcNow
@@ -49,13 +50,7 @@ namespace Ecom.infrastructure.Repositries.Service
             JwtSecurityTokenHandler tokenHandler = new JwtSecurityTokenHandler();
             SecurityToken token = tokenHandler.CreateToken(tokenDescriptor);
 
-            string tokenString = tokenHandler.WriteToken(token);
-
-            // Log the token to ensure it looks correct
-            Console.WriteLine("Generated JWT: " + tokenString);
-
-            return tokenString;
+            return tokenHandler.WriteToken(token);
         }
-
     }
 }

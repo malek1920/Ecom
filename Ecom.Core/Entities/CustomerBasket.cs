@@ -16,10 +16,12 @@ namespace Ecom.Core.Entities
         {
             Id = id;
         }
+        [System.ComponentModel.DataAnnotations.Required]
         public string Id { get; set; } //key
 
         public string PaymentIntentId { get; set; }
         public string ClientSecret { get; set; }
+        [System.ComponentModel.DataAnnotations.Required]
         public List<BasketItem> basketItems { get; set; } = new List<BasketItem>(); //value
     }
 }

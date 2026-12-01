@@ -361,3 +361,9 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# Angular
+/front/.angular/
+/front/dist/
+/front/out-tsc/
+/front/node_modules/
+/Ecom.API/wwwroot/Images/uploads/

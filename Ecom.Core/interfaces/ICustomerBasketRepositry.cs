@@ -12,5 +12,6 @@ namespace Ecom.Core.interfaces
         Task<CustomerBasket> GetBasketAsync(string id);
         Task<CustomerBasket> UpdateBasketAsync(CustomerBasket basket);
         Task<bool> DeleteBasketAsync(string id);
+        Task<T> CheckoutAsync<T>(string id, Func<CustomerBasket, Task<T>> createOrder);
     }
 }

@@ -9,6 +9,6 @@ namespace Ecom.Core.Services
 {
     public interface IGenerateToken
     {
-        string GetAndCreateToken(AppUser user);
+        string GetAndCreateToken(AppUser user, IEnumerable<string> roles);
     }
 }

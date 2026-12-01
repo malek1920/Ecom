@@ -10,6 +10,7 @@ namespace Ecom.API.Mapping
         public OrderMapping()
         {
             CreateMap<Orders, OrderToReturnDTO>()
+                .ForMember(d => d.Total, o => o.MapFrom(s => s.GetTotal()))
                 .ForMember(d => d.deliveryMethod,
                 o => o.
                 MapFrom(s => s.deliveryMethod.Name))

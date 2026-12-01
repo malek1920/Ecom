@@ -23,7 +23,7 @@ namespace Ecom.API.Helper
             };
         }
         public int StatusCode { get; set; }
-        public string? Message { get; set; }
+        public string Message { get; set; }
     }
 
 }

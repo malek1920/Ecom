@@ -10,6 +10,9 @@ namespace Ecom.Core.Entities.Product
 {
     public class Rating : BaseEntity<int>
     {
+        public static double RoundAverage(double average) =>
+            Math.Round(average * 2, MidpointRounding.AwayFromZero) / 2;
+
         [Range(1, 5)]
         public int Stars { get; set; }
         public string content { get; set; }

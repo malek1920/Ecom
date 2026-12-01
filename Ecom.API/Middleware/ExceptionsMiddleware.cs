@@ -7,12 +7,14 @@ namespace Ecom.API.Middleware
 {
     public class ExceptionsMiddleware
     {
+        private readonly ILogger<ExceptionsMiddleware> logger;
         private readonly RequestDelegate _next;
         private readonly IHostEnvironment _environment;
         private readonly IMemoryCache _memoryCache;
         private readonly TimeSpan _rateLimitWindow = TimeSpan.FromSeconds(30);
-        public ExceptionsMiddleware(RequestDelegate next, IHostEnvironment environment, IMemoryCache memoryCache)
+        public ExceptionsMiddleware(RequestDelegate next, IHostEnvironment environment, IMemoryCache memoryCache, ILogger<ExceptionsMiddleware> logger)
         {
+            this.logger = logger;
             _next = next;
             _environment = environment;
             _memoryCache = memoryCache;
@@ -39,20 +41,27 @@ namespace Ecom.API.Middleware
             catch (Exception ex)
             {
 
+                logger.LogError(ex, "Échec de la requête {TraceId}", context.TraceIdentifier);
                 context.Response.StatusCode = (int)HttpStatusCode.InternalServerError;
                 context.Response.ContentType = "application/json";
 
                 var response = _environment.IsDevelopment() ?
                     new ApiExceptions((int)HttpStatusCode.InternalServerError, ex.Message, ex.StackTrace)
-                    : new ApiExceptions((int)HttpStatusCode.InternalServerError, ex.Message);
+                    : new ApiExceptions((int)HttpStatusCode.InternalServerError, "Une erreur interne est survenue.");
 
                 var json = JsonSerializer.Serialize(response);
                 await context.Response.WriteAsync(json);
             }
+            finally
+            {
+                if (context.Request.Path.StartsWithSegments("/api") && !HttpMethods.IsGet(context.Request.Method))
+                    logger.LogInformation("API {Action} {StatusCode}, trace {TraceId}",
+                        context.GetEndpoint()?.DisplayName, context.Response.StatusCode, context.TraceIdentifier);
+            }
         }
         private bool IsRequestAllowed(HttpContext context)
         {
-            var ip = context.Connection.RemoteIpAddress.ToString();
+            var ip = context.Connection.RemoteIpAddress?.ToString() ?? "local";
             var cachKey = $"Rate:{ip}";
             var dateNow = DateTime.Now;
 

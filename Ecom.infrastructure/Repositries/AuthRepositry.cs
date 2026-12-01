@@ -108,7 +108,7 @@ namespace Ecom.infrastructure.Repositries
 
             if (result.Succeeded)
             {
-                return generateToken.GetAndCreateToken(finduser);
+                return generateToken.GetAndCreateToken(finduser, await userManager.GetRolesAsync(finduser));
             }
 
             return "please check your email and password, something went wrong";

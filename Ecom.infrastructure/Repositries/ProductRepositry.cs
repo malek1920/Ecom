@@ -35,198 +35,69 @@ namespace Ecom.infrastructure.Repositries
 
 
 
-            //filtering by word
-            if (!string.IsNullOrEmpty(productParams.Search))
-            {
-                var searchWords = productParams.Search.Split(' ');
-                query = query.Where(m => searchWords.All(word =>
+            foreach (var word in (productParams.Search ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries))
+                query = query.Where(p => p.Name.Contains(word) || p.Description.Contains(word));
 
-                m.Name.ToLower().Contains(word.ToLower()) ||
-                m.Description.ToLower().Contains(word.ToLower())
-
-                ));
-            }
-
-
-
-            //filtering by category Id
             if (productParams.CategoryId.HasValue)
-                query = query.Where(m => m.CategoryId == productParams.CategoryId);
+                query = query.Where(p => p.CategoryId == productParams.CategoryId);
 
-            if (!string.IsNullOrEmpty(productParams.Sort))
+            productParams.TotatlCount = await query.CountAsync();
+            query = productParams.Sort switch
             {
-                query = productParams.Sort switch
-                {
-                    "PriceAce" => query.OrderBy(m => m.NewPrice),
-                    "PriceDce" => query.OrderByDescending(m => m.NewPrice),
-                    _ => query.OrderBy(m => m.Name),
-                };
-            }
-
-            productParams.TotatlCount = query.Count();
-
-            query = query.Skip((productParams.pageSize) * (productParams.PageNumber - 1)).Take(productParams.pageSize);
-
-
-            var result = mapper.Map<List<ProductDTO>>(query);
-
-            return result;
-
+                "PriceAce" => query.OrderBy(p => p.NewPrice).ThenBy(p => p.Id),
+                "PriceDce" => query.OrderByDescending(p => p.NewPrice).ThenBy(p => p.Id),
+                _ => query.OrderBy(p => p.Name).ThenBy(p => p.Id)
+            };
+            var page = await query.Skip(productParams.pageSize * (productParams.PageNumber - 1))
+                .Take(productParams.pageSize).ToListAsync();
+            return mapper.Map<List<ProductDTO>>(page);
         }
+
         public async Task<bool> AddAsync(AddProductDTO productDTO)
         {
-            if (productDTO == null) return false;
-
             var product = mapper.Map<Product>(productDTO);
-
-            await context.Products.AddAsync(product);
-            await context.SaveChangesAsync();
-
-            var ImagePath = await imageManagementService.AddImageAsync(productDTO.Photo, productDTO.Name);
-
-            var photo = ImagePath.Select(path => new Photo
-            {
-                ImageName = path,
-                ProductId = product.Id,
-            }).ToList();
-            await context.Photos.AddRangeAsync(photo);
-            await context.SaveChangesAsync();
+            var images = await imageManagementService.AddImageAsync(productDTO.Photo, productDTO.Name);
+            product.Photos = images.Select(path => new Photo { ImageName = path }).ToList();
+            context.Products.Add(product);
+            await SaveWithImagesAsync(images);
             return true;
         }
 
-
-        public async Task<bool> UpdateAsync(UpdateProductDTO updateProductDTO)
+        public async Task<bool> UpdateAsync(UpdateProductDTO dto)
         {
-            if (updateProductDTO is null)
+            var product = await context.Products.Include(p => p.Photos).FirstOrDefaultAsync(p => p.Id == dto.Id);
+            if (product == null) return false;
+            mapper.Map(dto, product);
+            if (dto.Photo == null || dto.Photo.Count == 0)
             {
-                return false;
+                await context.SaveChangesAsync();
+                return true;
             }
-            var FindProduct = await context.Products.Include(m => m.Category)
-                .Include(m => m.Photos)
-                .FirstOrDefaultAsync(m => m.Id == updateProductDTO.Id);
-
-            if (FindProduct is null)
-            {
-                return false;
-            }
-            mapper.Map(updateProductDTO, FindProduct);
-
-            var FindPhoto = await context.Photos.Where(m => m.ProductId == updateProductDTO.Id).ToListAsync();
-
-            foreach (var item in FindPhoto)
-            {
-                imageManagementService.DeleteImageAsync(item.ImageName);
-            }
-            context.Photos.RemoveRange(FindPhoto);
-
-            var ImagePath = await imageManagementService.AddImageAsync(updateProductDTO.Photo, updateProductDTO.Name);
-
-            var photo = ImagePath.Select(path => new Photo
-            {
-                ImageName = path,
-                ProductId = updateProductDTO.Id,
-            }).ToList();
-
-            await context.Photos.AddRangeAsync(photo);
-
-            await context.SaveChangesAsync();
+            var previous = product.Photos.ToList();
+            var images = await imageManagementService.AddImageAsync(dto.Photo, dto.Name);
+            context.Photos.RemoveRange(previous);
+            product.Photos = images.Select(path => new Photo { ImageName = path }).ToList();
+            await SaveWithImagesAsync(images);
+            foreach (var photo in previous) imageManagementService.DeleteImageAsync(photo.ImageName);
             return true;
+        }
 
+        private async Task SaveWithImagesAsync(List<string> images)
+        {
+            try { await context.SaveChangesAsync(); }
+            catch
+            {
+                foreach (var path in images) imageManagementService.DeleteImageAsync(path);
+                throw;
+            }
         }
 
         public async Task DeleteAsync(Product product)
         {
-            var photo = await context.Photos.Where(m => m.ProductId == product.Id)
-            .ToListAsync();
-            foreach (var item in photo)
-            {
-                imageManagementService.DeleteImageAsync(item.ImageName);
-            }
+            var paths = await context.Photos.Where(p => p.ProductId == product.Id).Select(p => p.ImageName).ToListAsync();
             context.Products.Remove(product);
             await context.SaveChangesAsync();
+            foreach (var path in paths) imageManagementService.DeleteImageAsync(path);
         }
-
-
-
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-//public async Task<bool> UpdateAsync(UpdateProductDTO productResponse)
-//{
-//    if (productResponse is null)
-//    {
-//        return false;
-//    }
-
-//    var findProduct = await context.Products
-//        .Include(x => x.Category)
-//        .Include(x => x.Photos)
-//        .FirstOrDefaultAsync(i => i.Id == productResponse.Id);
-
-//    if (findProduct == null)
-//    {
-//        return false;
-//    }
-
-//    // Update the existing entity's properties using AutoMapper or manually
-//    mapper.Map(productResponse, findProduct);
-
-//    if (productResponse.Photo is not null)
-//    {
-//        var photos = await context.Photos.Where(m => m.ProductId == productResponse.Id).ToListAsync();
-
-//        // Delete the existing photos from the database and from storage
-//        foreach (var item in photos)
-//        {
-//            image.DeleteImageAsync(item.ImageName);
-//        }
-//        context.RemoveRange(photos);
-
-//        // Add the new photos to the database and to storage
-//        var ImagePath = await image.AddImageAsync(productResponse.Photo, productResponse.Name);
-//        var newPhotos = ImagePath.Select(path => new Photo
-//        {
-//            ImageName = path,
-//            ProductId = productResponse.Id
-//        }).ToList();
-//        await context.AddRangeAsync(newPhotos);
-//    }
-
-//    // Save changes to the database
-//    await context.SaveChangesAsync();
-//    return true;
-//}

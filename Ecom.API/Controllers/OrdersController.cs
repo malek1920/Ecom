@@ -23,9 +23,15 @@ namespace Ecom.API.Controllers
         {
             var email = User.FindFirst(ClaimTypes.Email)?.Value;
 
-            Orders order = await _orderService.CreateOrdersAsync(orderDTO, email);
-
-            return Ok(order);
+            try
+            {
+                var order = await _orderService.CreateOrdersAsync(orderDTO, email);
+                return Ok(await _orderService.GetOrderByIdAsync(order.Id, email));
+            }
+            catch (OrderValidationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
         }
 
 
@@ -43,7 +49,7 @@ namespace Ecom.API.Controllers
         {
             var email = User.FindFirst(ClaimTypes.Email)?.Value;
             var order = await _orderService.GetOrderByIdAsync(id, email);
-            return Ok(order);
+            return order == null ? NotFound() : Ok(order);
         }
 
 

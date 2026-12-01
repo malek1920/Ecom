@@ -18,31 +18,30 @@ namespace Ecom.infrastructure.Repositries.Service
         private readonly IUnitOfWork _unitOfWork;
         private readonly AppDbContext _context;
         private readonly IMapper _mapper;
-        private readonly IPaymentService _paymentService;
 
-        public OrderService(IUnitOfWork unitOfWork, AppDbContext context, IMapper mapper, IPaymentService paymentService)
+        public OrderService(IUnitOfWork unitOfWork, AppDbContext context, IMapper mapper)
         {
             _unitOfWork = unitOfWork;
             _context = context;
             _mapper = mapper;
-            _paymentService = paymentService;
         }
-        public async Task<Orders> CreateOrdersAsync(OrderDTO orderDTO, string BuyerEmail)
+        public Task<Orders> CreateOrdersAsync(OrderDTO orderDTO, string BuyerEmail)
+            => _unitOfWork.CustomerBasket.CheckoutAsync(orderDTO.basketId,
+                basket => SaveOrderAsync(orderDTO, BuyerEmail, basket));
+
+        private async Task<Orders> SaveOrderAsync(OrderDTO orderDTO, string buyerEmail, Ecom.Core.Entities.CustomerBasket basket)
         {
-            var basket = await _unitOfWork.CustomerBasket.GetBasketAsync(orderDTO.basketId);
-            if (basket is null || basket.basketItems.Count == 0)
+            if (basket is null || basket.basketItems is not { Count: > 0 })
             {
-                throw new Exception("Basket is empty");
+                throw new OrderValidationException("Le panier est vide.");
             }
 
             List<OrderItem> orderItems = new List<OrderItem>();
 
             foreach (var item in basket.basketItems)
             {
-                var Product = await _unitOfWork.productRepositry.GetByIdAsync(item.Id);
-                var orderItem = new OrderItem
-                    (Product.Id, item.Image, Product.Name, item.Price, item.Qunatity);
-                orderItems.Add(orderItem);
+                var product = await _unitOfWork.productRepositry.GetByIdAsync(item.Id, p => p.Photos);
+                orderItems.Add(OrderItem.FromProduct(product, item.Qunatity));
 
             }
             var deliverMethod = await _context.DeliveryMethods.FirstOrDefaultAsync(m => m.Id == orderDTO.deliveryMethodId);
@@ -53,27 +52,14 @@ namespace Ecom.infrastructure.Repositries.Service
 
             if (deliverMethod is null)
             {
-                throw new Exception("Delivery method not found");
-            }
-
-            // Seulement si un paiement Stripe a été créé pour ce panier
-            if (!string.IsNullOrEmpty(basket.PaymentIntentId))
-            {
-                var ExisitOrder = await _context.Orders.Where(m => m.PaymentIntentId == basket.PaymentIntentId).FirstOrDefaultAsync();
-
-                if (ExisitOrder is not null)
-                {
-                    _context.Orders.Remove(ExisitOrder);
-                    await _paymentService.CreateOrUpdatePaymentAsync(orderDTO.basketId, deliverMethod.Id);
-                }
+                throw new OrderValidationException("Ce mode de livraison est indisponible.");
             }
 
             var order = new
-                Orders(BuyerEmail, subTotal, ship, deliverMethod, orderItems, basket.PaymentIntentId);
+                Orders(buyerEmail, subTotal, ship, deliverMethod, orderItems, basket.PaymentIntentId);
 
             await _context.Orders.AddAsync(order);
             await _context.SaveChangesAsync();
-            await _unitOfWork.CustomerBasket.DeleteBasketAsync(orderDTO.basketId);
             return order;
 
         }

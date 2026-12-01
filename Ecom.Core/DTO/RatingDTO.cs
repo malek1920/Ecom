@@ -8,7 +8,9 @@ namespace Ecom.Core.DTO
 {
     public class RatingDTO
     {
+        [System.ComponentModel.DataAnnotations.Range(1, 5)]
         public int stars { get; set; }
+        [System.ComponentModel.DataAnnotations.Required, System.ComponentModel.DataAnnotations.MaxLength(2000)]
         public string content { get; set; }
 
         public int productId { get; set; }

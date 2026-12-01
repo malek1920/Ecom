@@ -1,4 +1,5 @@
-﻿using Ecom.Core.Entities.Product;
+﻿using System.ComponentModel.DataAnnotations;
+using Ecom.Core.Entities.Product;
 using Microsoft.AspNetCore.Http;
 using System;
 using System.Collections.Generic;
@@ -17,6 +18,7 @@ namespace Ecom.Core.DTO
         public decimal NewPrice { get; set; }
         public decimal OldPrice { get; set; }
         public virtual List<PhotoDTO> Photos { get; set; }
+        public int CategoryId { get; set; }
         public string CategoryName { get; set; }
         public double rating { get; set; }
 
@@ -28,10 +30,15 @@ namespace Ecom.Core.DTO
     }
     public record AddProductDTO
     {
+        [Required, MaxLength(100)]
         public string Name { get; set; }
+        [Required, MaxLength(2000)]
         public string Description { get; set; }
+        [Range(typeof(decimal), "0", "99999999.99", ParseLimitsInInvariantCulture = true)]
         public decimal NewPrice { get; set; }
+        [Range(typeof(decimal), "0", "99999999.99", ParseLimitsInInvariantCulture = true)]
         public decimal OldPrice { get; set; }
+        [Range(1, int.MaxValue)]
         public int CategoryId { get; set; }
         public IFormFileCollection Photo { get; set; }
     }

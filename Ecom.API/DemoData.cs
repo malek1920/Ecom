@@ -12,8 +12,10 @@ namespace Ecom.API
         public static void Seed(AppDbContext db, string webRootPath)
         {
             // Déjà fait ? (il n'existe que le produit "test" créé par la migration)
-            if (db.Products.Any(p => p.Id != 1))
+            if (!db.Products.Any(p => p.Id == 1 && p.Name == "test") || db.Products.Any(p => p.Id != 1))
                 return;
+
+            using var transaction = db.Database.BeginTransaction();
 
             // Supprime le produit "test" de la migration initiale
             var testProduct = db.Products.FirstOrDefault(p => p.Id == 1 && p.Name == "test");
@@ -76,6 +78,7 @@ namespace Ecom.API
                 db.Products.Add(product);
             }
             db.SaveChanges();
+            transaction.Commit();
         }
     }
 }

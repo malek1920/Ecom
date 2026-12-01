@@ -37,11 +37,6 @@ namespace Ecom.infrastructure.Repositries.Service
 
                     await smtp.SendAsync(message);
                 }
-                catch (Exception ex)
-                {
-
-                    throw;
-                }
                 finally
                 {
                     smtp.Disconnect(true);

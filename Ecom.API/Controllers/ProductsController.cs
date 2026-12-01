@@ -1,4 +1,5 @@
-﻿using AutoMapper;
+﻿using Microsoft.AspNetCore.Authorization;
+using AutoMapper;
 using Ecom.API.Helper;
 using Ecom.Core.DTO;
 using Ecom.Core.interfaces;
@@ -44,7 +45,7 @@ namespace Ecom.API.Controllers
 
                 var result = mapper.Map<ProductDTO>(product);
 
-                if (product is null) return BadRequest(new ResponseAPI(400));
+                if (product is null) return NotFound();
 
 
                 return Ok(result);
@@ -55,6 +56,7 @@ namespace Ecom.API.Controllers
                 return BadRequest(ex.Message);
             }
         }
+        [Authorize(Roles = "Admin")]
         [HttpPost("Add-Product")]
         public async Task<IActionResult> add([FromForm] AddProductDTO productDTO)
         {
@@ -69,12 +71,13 @@ namespace Ecom.API.Controllers
                 return BadRequest(new ResponseAPI(400, ex.Message));
             }
         }
+        [Authorize(Roles = "Admin")]
         [HttpPut("Update-Product")]
         public async Task<IActionResult> Update([FromForm] UpdateProductDTO updateProductDTO)
         {
             try
             {
-                await work.productRepositry.UpdateAsync(updateProductDTO);
+                if (!await work.productRepositry.UpdateAsync(updateProductDTO)) return NotFound();
                 return Ok(new ResponseAPI(200));
             }
             catch (Exception ex)
@@ -83,6 +86,7 @@ namespace Ecom.API.Controllers
                 return BadRequest(new ResponseAPI(400, ex.Message));
             }
         }
+        [Authorize(Roles = "Admin")]
         [HttpDelete("Delete-Product/{Id}")]
         public async Task<IActionResult> delete(int Id)
         {
@@ -91,6 +95,7 @@ namespace Ecom.API.Controllers
                 var product = await work.productRepositry
                     .GetByIdAsync(Id, x => x.Photos, x => x.Category);
 
+                if (product == null) return NotFound();
                 await work.productRepositry.DeleteAsync(product);
 
                 return Ok(new ResponseAPI(200));

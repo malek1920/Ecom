@@ -7,14 +7,19 @@ namespace Ecom.API
 {
     public class Program
     {
-        public static void Main(string[] args)
+        public static async Task Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
 
-            // Add services to the container.
+            // Une clé éphémère permet de lancer l'atelier local sans configuration.
+            if (string.IsNullOrWhiteSpace(builder.Configuration["Token:Secret"]) && builder.Environment.IsDevelopment())
+                builder.Configuration["Token:Secret"] = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(48));
+            if (System.Text.Encoding.UTF8.GetByteCount(builder.Configuration["Token:Secret"] ?? "") < 32)
+                throw new InvalidOperationException("Configurez Token:Secret avec au moins 32 octets.");
+
             builder.Services.infrastructureConfiguration(builder.Configuration);
             builder.Services.AddMemoryCache();
-            builder.Services.AddControllers();
+            builder.Services.AddControllers(options => options.ModelBinderProviders.Insert(0, new Helper.ProductPriceBinder()));
 
             // Swagger setup
             builder.Services.AddEndpointsApiExplorer();
@@ -41,8 +46,10 @@ namespace Ecom.API
             using (var scope = app.Services.CreateScope())
             {
                 var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-                db.Database.Migrate();
+                if (db.Database.IsSqlServer()) db.Database.Migrate();
+                else db.Database.EnsureCreated();
                 DemoData.Seed(db, app.Environment.WebRootPath);
+                await AdminAccount.ConfigureAsync(scope.ServiceProvider, builder.Configuration);
             }
 
             if (app.Environment.IsDevelopment())
@@ -61,15 +68,17 @@ namespace Ecom.API
             // Enable CORS
             app.UseCors("CORSPolicy");
 
+            app.UseMiddleware<ExceptionsMiddleware>();
+
             // Enable authentication and authorization
             app.UseAuthentication();
             app.UseAuthorization();
 
-            // Custom exception handling middleware
-            app.UseMiddleware<ExceptionsMiddleware>();
-
+            app.UseDefaultFiles();
             app.UseStaticFiles();
             app.MapControllers();
+            if (app.Environment.WebRootFileProvider.GetFileInfo("index.html").Exists)
+                app.MapFallbackToFile("{*path:nonfile:regex(^(?!api|Images).*)}", "index.html");
 
             app.Run();
         }

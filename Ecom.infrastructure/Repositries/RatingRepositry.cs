@@ -27,6 +27,10 @@ namespace Ecom.infrastructure.Repositries
         {
             var finduser = await _userManager.FindByEmailAsync(email);
 
+            if (finduser == null) return false;
+            await using var transaction = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+            var product = await _context.Products.FindAsync(ratingDTO.productId);
+            if (product == null) return false;
             if (await _context.Ratings.AsNoTracking().AnyAsync(m => m.AppUserId == finduser.Id && m.ProductId == ratingDTO.productId))
             {
                 return false;
@@ -43,21 +47,10 @@ namespace Ecom.infrastructure.Repositries
             await _context.Ratings.AddAsync(rating);
             await _context.SaveChangesAsync();
 
-            var product = await _context.Products.FirstOrDefaultAsync(m => m.Id == ratingDTO.productId);
-
-            var ratings = await _context.Ratings.AsNoTracking().Where(m => m.ProductId == product.Id).ToListAsync();
-
-            if (ratings.Count > 0)
-            {
-                double average = ratings.Average(m => m.Stars);
-                double roundedReview = Math.Round(average * 2, mode: MidpointRounding.AwayFromZero) / 2;
-                product.rating = roundedReview;
-            }
-            else
-            {
-                product.rating = ratingDTO.stars;
-            }
+            var average = await _context.Ratings.Where(r => r.ProductId == product.Id).AverageAsync(r => r.Stars);
+            product.rating = Rating.RoundAverage(average);
             await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
             return true;
 
         }

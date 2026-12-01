@@ -28,13 +28,13 @@ namespace Ecom.API.Controllers
         }
 
         [HttpGet("bad-request/{Id}")]
-        public async Task<ActionResult> GetBadRequest(int id)
+        public ActionResult GetBadRequest(int id)
         {
             return Ok();
         }
 
         [HttpGet("bad-request/")]
-        public async Task<ActionResult> GetBadRequest()
+        public ActionResult GetBadRequest()
         {
             return BadRequest();
         }

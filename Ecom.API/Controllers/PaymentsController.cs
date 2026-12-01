@@ -24,10 +24,11 @@ namespace Ecom.API.Controllers
         {
             return await paymentService.CreateOrUpdatePaymentAsync(basketId, deliveryId);
         }
-        const string endpointSecret = "whsec_28cc3dec50be3eaba23c0d5217e31f075148d84948bb1e7aa84452952a3a9461";
         [HttpPost("webhook")]
-        public async Task<IActionResult> UpdateStatusWithStripe()
+        public async Task<IActionResult> UpdateStatusWithStripe([FromServices] IConfiguration configuration)
         {
+            var endpointSecret = configuration["StripSetting:WebhookSecret"];
+            if (string.IsNullOrWhiteSpace(endpointSecret)) return StatusCode(503);
             var json = await new StreamReader(HttpContext.Request.Body).ReadToEndAsync();
             try
             {
@@ -54,7 +55,7 @@ namespace Ecom.API.Controllers
 
                 return Ok();
             }
-            catch (StripeException e)
+            catch (StripeException)
             {
                 return BadRequest();
             }

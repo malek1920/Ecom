@@ -33,7 +33,7 @@ namespace Ecom.API.Controllers
             Response.Cookies.Append("token", "", new CookieOptions
             {
                 HttpOnly = true,
-                Secure = false,
+                Secure = Request.IsHttps,
                 SameSite = SameSiteMode.Lax,
                 IsEssential = true,
                 Expires = DateTime.Now.AddDays(-1)
@@ -48,8 +48,14 @@ namespace Ecom.API.Controllers
         }
 
 
+        [HttpGet("session")]
+        public IActionResult Session() => Ok(new {
+            name = User.Identity?.Name,
+            isAdmin = User.IsInRole("Admin")
+        });
+
         [HttpGet("IsUserAuth")]
-        public async Task<IActionResult> IsUserAuth()
+        public IActionResult IsUserAuth()
         {
 
             return User.Identity.IsAuthenticated ? Ok() : BadRequest();
@@ -81,7 +87,7 @@ namespace Ecom.API.Controllers
 
 
             string result = await work.Auth.LoginAsync(loginDTO);
-            if (result.StartsWith("please"))
+            if (string.IsNullOrEmpty(result) || result.StartsWith("please", StringComparison.OrdinalIgnoreCase))
             {
                 return BadRequest(new ResponseAPI(400, result));
             }
@@ -89,7 +95,7 @@ namespace Ecom.API.Controllers
             Response.Cookies.Append("token", result, new CookieOptions
             {
                 HttpOnly = true,
-                Secure = false,
+                Secure = Request.IsHttps,
                 SameSite = SameSiteMode.Lax,
                 IsEssential = true,
                 Expires = DateTime.Now.AddDays(1)

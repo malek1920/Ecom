@@ -28,11 +28,6 @@ namespace Ecom.infrastructure.Data
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
 
-            int a = 3;
-            int b = 5;
-            int somme = a + b;
-
-
             base.OnModelCreating(modelBuilder);
             modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
         }

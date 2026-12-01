@@ -15,14 +15,15 @@ namespace Ecom.Core.Sharing
         public int TotatlCount { get; set; }
 
         public string Search { get; set; }
-        public int MaxPageSize { get; set; } = 6;
+        public int MaxPageSize => 6;
         private int _pageSize = 3;
 
         public int pageSize
         {
             get { return _pageSize; }
-            set { _pageSize = value > MaxPageSize ? MaxPageSize : value; }
+            set { _pageSize = Math.Clamp(value, 1, MaxPageSize); }
         }
+        [System.ComponentModel.DataAnnotations.Range(1, 1000000)]
         public int PageNumber { get; set; } = 1;
 
     }

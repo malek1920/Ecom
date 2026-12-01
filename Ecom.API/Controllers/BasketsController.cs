@@ -27,8 +27,10 @@ namespace Ecom.API.Controllers
         [HttpPost("update-basket")]
         public async Task<IActionResult> add(CustomerBasket basket)
         {
-            var _basket = await work.CustomerBasket.UpdateBasketAsync(basket);
-            return Ok(basket);
+            var existing = await work.CustomerBasket.GetBasketAsync(basket.Id);
+            basket.PaymentIntentId = existing?.PaymentIntentId;
+            basket.ClientSecret = existing?.ClientSecret;
+            return Ok(await work.CustomerBasket.UpdateBasketAsync(basket));
         }
         [HttpDelete("delete-basket-item/{id}")]
         public async Task<IActionResult> delete(string id)
