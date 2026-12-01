@@ -1,0 +1,19 @@
+<section class="page"><a class="back" routerLink="/panier">Retour au panier</a><h1>Valider ma commande</h1>
+@if (error) { <p class="notice error" role="alert">{{error}}</p> }
+@if (loading) { <p>Chargement…</p> } @else if (basket.items().length) {
+<form class="split" #form="ngForm" (ngSubmit)="submit()"><div class="form-panel"><h2>Adresse de livraison</h2>
+<div class="form-grid"><label>Prénom<input name="firstName" required autocomplete="given-name" [(ngModel)]="address.firstName"></label>
+<label>Nom<input name="lastName" required autocomplete="family-name" [(ngModel)]="address.lastName"></label></div>
+<label>Rue et numéro<input name="street" required autocomplete="street-address" [(ngModel)]="address.street"></label>
+<div class="form-grid"><label>Code postal<input name="zip" required autocomplete="postal-code" [(ngModel)]="address.zipCode"></label>
+<label>Ville<input name="city" required autocomplete="address-level2" [(ngModel)]="address.city"></label></div>
+<label>Région ou État<input name="state" required autocomplete="address-level1" [(ngModel)]="address.state"></label>
+<h2>Mode de livraison</h2>@for (d of delivery; track d.id) { <label class="radio"><input type="radio" name="delivery" [value]="d.id" [(ngModel)]="method">{{d.name}} · {{d.price | currency:'EUR'}}</label> }</div>
+<aside class="summary"><h2>Récapitulatif</h2>
+@for (i of basket.items(); track i.id) { <p>{{i.qunatity}} × {{i.name}}</p> }
+<p class="total"><span>Sous-total</span><span>{{basket.subtotal() | currency:'EUR'}}</span></p>
+<p class="total"><span>Livraison</span><span>{{shipping | currency:'EUR'}}</span></p>
+<p class="total grand"><strong>Total estimé</strong><strong>{{basket.subtotal()+shipping | currency:'EUR'}}</strong></p>
+<p class="meta">Commande enregistrée sans paiement en ligne. Les prix du catalogue s’appliquent lors de la validation.</p>
+<button class="primary" [disabled]="form.invalid || !method || busy">Confirmer la commande</button></aside></form>
+} @else if (!error) { <p>Votre panier est vide.</p><a routerLink="/">Retour à la boutique</a> }</section>

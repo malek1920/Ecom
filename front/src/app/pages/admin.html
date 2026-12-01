@@ -1,0 +1,21 @@
+<section class="page"><h1>Administration</h1><div class="chips"><button (click)="tab='products'" [class.selected]="tab==='products'">Produits</button><button (click)="tab='categories'" [class.selected]="tab==='categories'">Catégories</button></div>
+@if (error) { <p role="alert" class="notice error">{{error}}</p> } @if (message) { <p role="status" class="notice">{{message}}</p> }
+@if (tab==='products') { <div class="admin-grid"><form class="form-panel" #f="ngForm" (ngSubmit)="saveProduct(photos)">
+<h2>{{productId ? 'Modifier le produit' : 'Ajouter un produit'}}</h2>
+<label>Nom du produit<input name="name" required maxlength="100" [(ngModel)]="name"></label>
+<label>Description<textarea name="description" required maxlength="2000" [(ngModel)]="description"></textarea></label>
+<label>Catégorie<select name="category" aria-label="Catégorie" required [(ngModel)]="category">@for (c of categories; track c.id) { <option [ngValue]="c.id">{{c.name}}</option> }</select></label>
+<div class="form-grid"><label>Prix (€)<input name="price" type="number" min="0" step=".01" required [(ngModel)]="price"></label>
+<label>Ancien prix (€)<input name="oldPrice" type="number" min="0" step=".01" [(ngModel)]="oldPrice"></label></div>
+<label>Photos JPEG ou PNG<input #photos type="file" multiple accept="image/jpeg,image/png" (change)="pick(photos)"></label>
+<p class="meta">Jusqu’à 8 photos de 5 Mo. En modification, les nouvelles photos remplacent les précédentes.</p>
+<div class="actions"><button class="primary" [disabled]="f.invalid || !category || busy || (!productId && !files.length)">Enregistrer le produit</button>
+@if (productId) { <button type="button" (click)="editProduct(photos)">Annuler</button> }</div></form>
+<div><h2>Produits du catalogue</h2>@for (p of result?.data; track p.id) { <article class="manage-row"><strong>{{p.name}}</strong><div><button (click)="editProduct(photos,p)" [disabled]="busy">Modifier</button>
+<button (click)="removeProduct(p,photos)" [disabled]="busy">Supprimer</button></div></article> }
+@if (result && result.totalCount > result.pageSize) { <div class="pager"><button (click)="move(-1)" [disabled]="busy || page<=1">Précédent</button><span>{{page}}</span><button (click)="move(1)" [disabled]="busy || page*result.pageSize>=result.totalCount">Suivant</button></div> }</div>
+</div> } @else { <div class="admin-grid"><form class="form-panel" #cf="ngForm" (ngSubmit)="saveCategory()"><h2>{{categoryId ? 'Modifier la catégorie' : 'Ajouter une catégorie'}}</h2>
+<label>Nom de la catégorie<input name="name" required maxlength="30" [(ngModel)]="categoryName"></label><label>Description<textarea name="desc" required [(ngModel)]="categoryDescription"></textarea></label>
+<div class="actions"><button class="primary" [disabled]="cf.invalid || busy">Enregistrer la catégorie</button>@if (categoryId) { <button type="button" (click)="editCategory()">Annuler</button> }</div></form>
+<div><h2>Catégories du catalogue</h2>@for (c of categories; track c.id) { <article class="manage-row"><strong>{{c.name}}</strong><div><button (click)="editCategory(c)" [disabled]="busy">Modifier</button><button (click)="removeCategory(c)" [disabled]="busy">Supprimer</button></div></article> }</div></div> }
+</section>

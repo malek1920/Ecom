@@ -1,0 +1,17 @@
+<a class="skip" href="#contenu">Aller au contenu</a>
+<header class="masthead"><div class="wrap mast-inner">
+  <a routerLink="/" class="brand" aria-label="Ecom, accueil"><span class="brand-sign" aria-hidden="true"></span>Ecom</a>
+  <nav aria-label="Navigation principale">
+    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}">Boutique</a>
+    @if (account.session().name) {
+      <a routerLink="/commandes" routerLinkActive="active">Mes commandes</a>
+      @if (account.session().isAdmin) { <a routerLink="/admin" routerLinkActive="active">Administration</a> }
+      <button type="button" class="nav-link-button" (click)="logout()">Déconnexion</button>
+    } @else { <a routerLink="/connexion" routerLinkActive="active">Connexion</a> }
+    <a routerLink="/panier" class="basket-link">Panier <span>{{ basket.count() }}</span></a>
+  </nav>
+</div></header>
+<main id="contenu" class="wrap" tabindex="-1">
+  @if (message) { <p class="notice error" role="alert">{{message}}</p> }
+  <router-outlet></router-outlet>
+</main>

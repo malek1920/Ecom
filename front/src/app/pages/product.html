@@ -1,0 +1,25 @@
+<a class="back" routerLink="/">Retour à la boutique</a>
+@if (error) { <p class="notice error" role="alert">{{error}}</p> }
+@if (product; as p) { <article class="detail">
+  <div><div class="detail-image">@if (p.photos[photo]; as current) { <img [src]="current.imageName" [alt]="p.name"> } @else { Photo indisponible }</div>
+  @if (p.photos.length > 1) { <div class="thumbs">@for (image of p.photos; track image.imageName; let i = $index) {
+    <button (click)="photo=i" [class.selected]="photo===i" [attr.aria-label]="'Photo ' + (i+1)"><img [src]="image.imageName" alt=""></button>
+  }</div> }</div>
+  <div class="detail-copy"><span class="overline">{{p.categoryName}}</span><h1>{{p.name}}</h1>
+    <p>{{p.description}}</p><p class="price large">{{p.newPrice | currency:'EUR'}} @if (p.oldPrice > p.newPrice) { <del>{{p.oldPrice | currency:'EUR'}}</del> }</p>
+    <form #buy="ngForm" class="inline-form" (ngSubmit)="add()"><label>Quantité<input type="number" name="quantity" min="1" step="1" required [(ngModel)]="quantity"></label>
+    <button class="primary" [disabled]="buy.invalid || basket.busy()">Ajouter au panier</button></form>
+    @if (added) { <p class="notice" role="status">Article ajouté. <a routerLink="/panier">Voir mon panier</a></p> }
+  </div>
+</article>
+<section class="reviews"><h2>Avis clients</h2>
+@if (reviews.length) { <p class="rating">★ {{p.rating | number:'1.0-1'}} / 5 · {{reviews.length}} avis</p> }
+@for (r of reviews; track r.userName) { <article class="review"><strong>{{r.userName}}</strong> · {{r.stars}} / 5 <span class="meta">{{r.reviewTime | date:'shortDate'}}</span><p>{{r.content}}</p></article> }
+@empty { <p>Aucun avis pour le moment.</p> }
+@if (saved) { <p class="notice" role="status">Votre avis a été publié.</p> }
+@if (!account.session().name) { <a routerLink="/connexion" [queryParams]="{retour:'/produit/'+p.id}">Connectez-vous pour donner votre avis</a> }
+@else if (!saved && !reviewsHaveUser) {
+  <form #reviewForm="ngForm" (ngSubmit)="review()" class="form-panel"><label>Votre note<select name="stars" [(ngModel)]="stars">@for (n of [5,4,3,2,1]; track n) { <option [ngValue]="n">{{n}} / 5</option> }</select></label>
+  <label>Votre commentaire<textarea name="content" rows="3" maxlength="2000" required [(ngModel)]="content"></textarea></label>
+  <button class="primary" [disabled]="ratingBusy || reviewForm.invalid || !content.trim()">Publier l’avis</button></form>
+}</section> } @else if (!error) { <p role="status">Chargement du produit…</p> }

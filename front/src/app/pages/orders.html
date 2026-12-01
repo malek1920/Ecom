@@ -1,0 +1,17 @@
+<section class="page">
+@if (isDetail) { <a class="back" routerLink="/commandes">Toutes mes commandes</a> }
+<h1>{{isDetail ? 'Commande ' + (order ? 'n° ' + order.id : '') : 'Mes commandes'}}</h1>
+@if (error) { <p class="notice error" role="alert">{{error}}</p> }
+@if (loading) { <p>Chargement…</p> }
+@if (order; as o) {
+@if (placed) { <p class="notice" role="status">Merci, votre commande a été enregistrée.</p> }
+<p class="meta">{{o.orderDate | date:'longDate'}} · {{status(o.status)}}</p>
+<div class="split"><div>@for (i of o.orderItems; track $index) { <article class="basket-row">@if (i.mainImage) { <img [src]="i.mainImage" alt=""> }
+<div class="row-copy"><h2>{{i.productName}}</h2><p>{{i.quntity}} × {{i.price | currency:'EUR'}}</p></div><strong>{{i.price*i.quntity | currency:'EUR'}}</strong></article> }</div>
+<aside class="summary"><h2>Livraison</h2><p>{{o.shippingAddress.firstName}} {{o.shippingAddress.lastName}}<br>{{o.shippingAddress.street}}<br>{{o.shippingAddress.zipCode}} {{o.shippingAddress.city}}, {{o.shippingAddress.state}}</p>
+<p class="total"><span>Sous-total</span><span>{{o.subTotal | currency:'EUR'}}</span></p>
+<p class="total"><span>{{o.deliveryMethod}}</span><span>{{o.total-o.subTotal | currency:'EUR'}}</span></p><p class="total grand"><strong>Total</strong><strong>{{o.total | currency:'EUR'}}</strong></p></aside></div>
+} @else if (!loading && !error && !isDetail) {
+@for (o of orders; track o.id) { <a class="order-row" [routerLink]="['/commandes',o.id]"><strong>Commande n° {{o.id}}</strong><span>{{o.orderDate | date:'shortDate'}}</span><span>{{status(o.status)}}</span><strong>{{o.total | currency:'EUR'}}</strong></a> }
+@empty { <p>Vous n’avez encore passé aucune commande.</p><a class="primary" routerLink="/">Parcourir la boutique</a> }
+}</section>

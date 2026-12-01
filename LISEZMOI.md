@@ -1,80 +1,93 @@
-# Ecom – Angular + API .NET 8 (version étudiant)
+# Ecom · Atelier de développement web
 
-Deux dossiers :
+Une boutique en français, avec un catalogue Angular 17, une API ASP.NET Core 8 et une base SQL Server. La solution est à la racine de ce dossier.
 
-| Dossier  | Rôle | Techno |
-|----------|------|--------|
-| `back/`  | API (produits, catégories, panier, comptes, commandes, avis) | ASP.NET Core 8 + EF Core + SQL Server LocalDB |
-| `front/` | Site de la boutique | Angular 17 + Bootstrap 5 |
+## Démarrer sur Windows
 
-## 1. Ce qu'il faut installer (une seule fois)
+Installez le SDK .NET 8 x64, SQL Server Express LocalDB et Node.js 20 (20.9 ou ultérieur de la branche 20). Visual Studio 2022 ou 2026 avec la charge « Développement web et ASP.NET » permet aussi de lancer la solution. Vérifiez les outils dans PowerShell.
 
-- **Visual Studio 2022** avec la charge de travail « Développement web et ASP.NET ».
-  Elle installe le **SDK .NET 8** et **SQL Server LocalDB**. Il n'y a rien d'autre à configurer.
-- **Node.js 20 LTS** : https://nodejs.org
-
-Redis, compte Gmail et Stripe ne sont **plus nécessaires**.
-
-## 2. Lancer le back (toujours en premier)
-
-1. Ouvrir `back/Ecom.sln` dans Visual Studio.
-2. En haut, à côté du bouton ▶, choisir le profil **`http`**.
-3. Appuyer sur **F5**. Swagger s'ouvre sur `http://localhost:5059/swagger`.
-
-Au premier démarrage, la base `EcomStudent` est **créée automatiquement**, avec 3 catégories et 9 produits
-avec leurs photos. Il n'y a pas besoin de lancer `Update-Database`.
-
-Sans Visual Studio, en ligne de commande :
-```
-cd back
-dotnet run --project Ecom.API --launch-profile http
+```powershell
+dotnet --list-sdks
+sqllocaldb info
+node -v
+npm.cmd -v
 ```
 
-## 3. Lancer le front
+**Terminal 1**, depuis le dossier `Ecom`, lancez l’API.
 
-Dans un autre terminal :
+```powershell
+dotnet run --project .\Ecom.API --launch-profile http
 ```
-cd front
-npm install      (seulement la première fois)
-npm start
+
+Swagger est disponible sur [localhost:5059/swagger](http://localhost:5059/swagger). En développement, les migrations créent la base `EcomStudent` sur `(localdb)\MSSQLLocalDB`. Au premier démarrage, la boutique reçoit trois catégories, neuf produits avec leurs photos et deux modes de livraison. Dans Visual Studio, ouvrez `Ecom.sln`, choisissez `Ecom.API` comme projet de démarrage et lancez le profil `http`.
+
+**Terminal 2**, depuis le même dossier, lancez le front.
+
+```powershell
+cd .\front
+npm.cmd ci
+npm.cmd start
 ```
-Le site s'ouvre sur **http://localhost:4200**.
 
-Le front appelle l'API via un proxy (`front/proxy.conf.json` → `http://localhost:5059`).
-Il n'y a donc **aucun problème de CORS ni de cookie**.
+La boutique s’ouvre sur [localhost:4200](http://localhost:4200). Le proxy transmet `/api` et `/Images` à l’API sur le port 5059. Les appels et le cookie HttpOnly partagent ainsi la même origine dans le navigateur. Pour les lancements suivants, seule la commande `npm.cmd start` est nécessaire dans `front`.
 
-## 4. Ce que fait le site
+## Tester le rôle administrateur
 
-- **Boutique** : recherche, filtre par catégorie, tri par prix, pagination.
-- **Fiche produit** : photos, ajout au panier avec quantité, avis (étoiles + commentaire).
-- **Panier** : modifier les quantités, supprimer un article, voir le sous-total.
-- **Inscription / Connexion** : le mot de passe doit contenir une majuscule, une minuscule, un chiffre
-  et un symbole, par exemple `Test@123`.
-- **Commande** (connexion obligatoire) : adresse, mode de livraison, récapitulatif. La commande est
-  enregistrée avec le statut `Pending`, sans paiement en ligne.
-- **Mes commandes** : la liste et le détail de chaque commande.
-- **Admin** : ajouter, modifier et supprimer des catégories ; ajouter des produits avec leurs photos et
-  supprimer des produits.
+Les inscriptions publiques créent des comptes clients. Pour créer le compte administrateur local, arrêtez l’API, puis exécutez ces commandes dans le dossier `Ecom`. Saisissez votre propre mot de passe à l’invite (au moins six caractères, une majuscule, une minuscule, un chiffre et un symbole).
 
-## 5. Modifications faites dans le back (pour qu'il démarre partout)
+```powershell
+$env:Admin__Email = Read-Host 'Adresse e-mail administrateur'
+$secret = Read-Host 'Mot de passe administrateur' -AsSecureString
+$env:Admin__Password = [System.Net.NetworkCredential]::new('', $secret).Password
+dotnet run --project .\Ecom.API --launch-profile http
+```
 
-| Fichier | Changement | Pourquoi |
-|---|---|---|
-| `CustomerBasketRepositry.cs`, `UnitOfWork.cs`, `infrastructureRegisteration.cs` | Le panier est gardé en mémoire (`IMemoryCache`) au lieu de Redis | Redis n'est pas installé sur les PC Windows, et l'API plantait sans lui |
-| `AuthRepositry.cs` | Le compte est actif dès l'inscription. Un échec d'envoi d'e-mail ne fait plus planter l'API. Se connecter avec un e-mail inconnu ne provoque plus d'erreur 500 | Avant, il fallait confirmer l'e-mail via un compte Gmail |
-| `AccountController.cs` | Cookie `token` en `SameSite=Lax`, sans `Domain` ni `Secure`. `[Authorize]` ajouté sur `get-address-for-user` | La connexion fonctionne sur `http://localhost` |
-| `ProductsController.cs` | `[FromForm]` sur Add-Product / Update-Product | Permet l'envoi des photos (multipart) |
-| `OrderService.cs` | La commande fonctionne sans paiement Stripe. Message d'erreur clair si le panier est vide | Avant, chaque nouvelle commande sans paiement **supprimait la précédente** |
-| `ExceptionsMiddleware.cs` | Limite passée à 1000 requêtes / 30 s, avec un `return` après l'erreur 429 | Avec 80 requêtes, le site se bloquait vite à cause des images |
-| `Program.cs` + `DemoData.cs` | Migration automatique et données de démo. HTTPS forcé seulement en production | Démarrage en une étape |
-| `appsettings.json` | `(localdb)\MSSQLLocalDB`, base `EcomStudent` | C'est l'instance LocalDB installée par défaut avec Visual Studio |
+Connectez-vous avec ce compte pour ouvrir **Administration**. Si l’adresse appartient déjà à un client, le démarrage vérifie son mot de passe avant de lui attribuer le rôle. Après la création du compte, fermez ce terminal. Le rôle et le mot de passe haché restent dans Identity. Un nouvel accès nécessite une nouvelle connexion pour recevoir le rôle dans le JWT.
 
-## 6. Problèmes fréquents
+## Vérifier l’atelier
 
-- **« Le serveur (API .NET) ne répond pas »** : le back n'est pas lancé, ou il n'est pas lancé avec le profil `http`
-  (port 5059).
-- **Erreur de connexion à SQL Server au démarrage du back** : LocalDB n'est pas installé. Avec SQL Server Express,
-  remplacer la chaîne dans `back/Ecom.API/appsettings.json` par :
-  `Server=.\\SQLEXPRESS;Database=EcomStudent;Trusted_Connection=True;TrustServerCertificate=True`
-- **Le panier est vide après un redémarrage du back** : c'est normal, il est gardé en mémoire.
-- **Repartir de zéro** : supprimer la base `EcomStudent` (Visual Studio → Explorateur d'objets SQL Server) puis relancer le back.
+Depuis `Ecom`, les tests xUnit exécutent les règles métier et appellent l’API avec une base SQLite en mémoire isolée. La base de la boutique utilise les migrations SQL Server.
+
+```powershell
+dotnet build .\Ecom.sln
+dotnet test .\Ecom.sln --no-build
+cd .\front
+npm.cmd run build
+```
+
+| Parcours dans la boutique | Résultat à observer |
+| --- | --- |
+| Filtrer par catégorie, rechercher, changer le tri et passer à la page suivante | Le nombre de résultats et les produits correspondent aux filtres. |
+| Ouvrir une fiche et ajouter deux exemplaires | Le panier affiche deux unités. Modifier la quantité ou retirer un article recalcule le sous-total. |
+| Passer commande depuis le panier avant connexion | La boutique ouvre la connexion. Après inscription ou connexion, elle revient à la commande. |
+| Saisir l’adresse, choisir la livraison et confirmer | Le panier se vide. La commande apparaît dans « Mes commandes », avec les prix du catalogue, la livraison et le statut « En attente ». |
+| Publier un avis sur une fiche | Le commentaire apparaît et la note moyenne est arrondie à la demi-étoile. Chaque client peut déposer un avis par produit. |
+| Avec le compte administrateur, ajouter une catégorie puis un produit avec une photo | Le produit apparaît dans le catalogue. Les modifications du catalogue exigent le rôle Admin côté API. |
+
+Dans Swagger, un appel anonyme à `GET /api/Orders/get-orders-for-user` renvoie **401**. Après connexion comme client, le même appel renvoie **200**. Ce client reçoit **403** sur `POST /api/Categories/add-category`. Le compte administrateur reçoit **200** avec un formulaire valide.
+
+## Où se trouve chaque couche
+
+| Dossier | Responsabilité dans le parcours de commande |
+| --- | --- |
+| `front/src/app` | Pages, formulaires, services HTTP typés et gardes de navigation. |
+| `Ecom.API` | Contrôleurs, authentification du cookie, autorisations, validation des DTO et réponses HTTP. |
+| `Ecom.Core` | Entités, contrats des services, DTO, calcul du total et arrondi des notes. |
+| `Ecom.infrastructure` | Requêtes EF Core, migrations SQL Server, Identity, JWT, panier en mémoire et orchestration des commandes. |
+| `Ecom.Tests` | Tests unitaires et parcours HTTP isolés couvrant notamment les prix, les droits et les avis. |
+
+Les journaux de l’API associent chaque requête d’écriture à son action, son statut HTTP et un identifiant de trace.
+
+Le panier reste disponible trois jours au maximum dans le processus de l’API et se vide à son redémarrage. Les comptes, commandes et avis sont enregistrés en base. Le parcours de commande de l’atelier fonctionne sans Stripe, Redis ni compte de messagerie.
+
+## Configuration et publication facultative
+
+En développement, l’API génère une clé JWT éphémère si `Token:Secret` est absent. Les utilisateurs doivent se reconnecter après un redémarrage. Pour garder la session, configurez une clé aléatoire privée d’au moins 32 octets avec les secrets utilisateur .NET. En production, fournissez `Token__Secret` et `ConnectionStrings__EcomDatabase` via les paramètres de l’hébergeur ou un coffre de secrets.
+
+La commande suivante compile Angular et inclut la boutique dans le dossier `wwwroot` de l’API publiée.
+
+```powershell
+dotnet publish .\Ecom.API -c Release -p:PublishAngular=true
+```
+
+Le dossier publié peut être hébergé sur Azure App Service avec une connexion Azure SQL et HTTPS. Prévoyez un stockage persistant pour les photos ajoutées depuis l’administration. Pour diagnostiquer un lancement local, vérifiez d’abord le profil `http`, les ports 4200 et 5059, puis la présence de LocalDB avec `sqllocaldb info`.

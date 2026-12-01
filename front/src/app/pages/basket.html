@@ -1,0 +1,13 @@
+<section class="page"><a class="back" routerLink="/">Continuer mes achats</a><h1>Mon panier</h1>
+@if (error) { <p class="notice error" role="alert">{{error}}</p> }
+@if (loading) { <p>Chargement du panier…</p> } @else if (basket.items().length) {
+<div class="split"><div>
+@for (i of basket.items(); track i.id) {
+<article class="basket-row">@if(i.image) { <img [src]="i.image" [alt]="i.name"> }
+<div class="row-copy"><span class="overline">{{i.category}}</span><h2><a [routerLink]="['/produit',i.id]">{{i.name}}</a></h2><span>{{i.price | currency:'EUR'}}</span>
+<div class="stepper"><button (click)="quantity(i.id, i.qunatity-1)" [disabled]="basket.busy() || i.qunatity<=1" [attr.aria-label]="'Diminuer la quantité de '+i.name">−</button><span>{{i.qunatity}}</span><button (click)="quantity(i.id,i.qunatity+1)" [disabled]="basket.busy()" [attr.aria-label]="'Augmenter la quantité de '+i.name">+</button></div>
+<button class="text-button" [disabled]="basket.busy()" (click)="quantity(i.id,0)">Retirer</button></div>
+<strong>{{i.price * i.qunatity | currency:'EUR'}}</strong></article> }</div>
+<aside class="summary"><h2>Récapitulatif</h2><p class="total"><span>Sous-total</span><strong>{{basket.subtotal() | currency:'EUR'}}</strong></p><p class="meta">Livraison calculée à l’étape suivante.</p>
+@if (!basket.busy()) { <a class="primary" routerLink="/commander">Passer commande</a> }</aside></div>
+} @else if (!error) { <p>Votre panier est vide.</p><a class="primary" routerLink="/">Parcourir la boutique</a> }</section>

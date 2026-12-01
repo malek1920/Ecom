@@ -1,0 +1,10 @@
+<section class="narrow"><a class="back" routerLink="/">Retour à la boutique</a>
+<h1>{{register ? 'Créer un compte' : 'Connexion'}}</h1>
+<form #form="ngForm" (ngSubmit)="submit()" class="form-panel">
+@if (register) { <label>Nom d’utilisateur<input name="name" autocomplete="username" required [(ngModel)]="name"></label> }
+<label>Adresse e-mail<input type="email" name="email" required email autocomplete="email" [(ngModel)]="email"></label>
+<label>Mot de passe<input type="password" name="password" required [attr.autocomplete]="register ? 'new-password' : 'current-password'" [(ngModel)]="password"></label>
+@if (register) { <p class="meta">Au moins 6 caractères, dont une majuscule, une minuscule, un chiffre et un symbole.</p> }
+@if (error) { <p class="notice error" role="alert">{{error}}</p> }
+<button class="primary" [disabled]="form.invalid || busy">{{register ? 'Créer mon compte' : 'Se connecter'}}</button></form>
+<p><a [routerLink]="register ? '/connexion' : '/inscription'" [queryParams]="{retour:next}">{{register ? 'J’ai déjà un compte' : 'Créer un compte'}}</a></p></section>

@@ -1,0 +1,33 @@
+@if (featured && !category && !search && page === 1) {
+  <section class="feature">
+    <div class="feature-copy"><span class="overline">À la une · {{featured.categoryName}}</span>
+      <h2>{{featured.name}}</h2><p>{{featured.description}}</p>
+      <a class="btn feature-button" [routerLink]="['/produit', featured.id]">Découvrir le produit</a>
+    </div>
+    @if (featured.photos[0]; as photo) { <a class="feature-photo" [routerLink]="['/produit', featured.id]" [attr.aria-label]="featured.name"><img [src]="photo.imageName" alt=""></a> }
+  </section>
+}
+<section class="catalog"><div class="section-top"><h1>La boutique</h1>
+  <form class="search" (ngSubmit)="filter()"><input type="search" aria-label="Rechercher un produit" name="q" placeholder="Rechercher un produit" [(ngModel)]="search"><button type="submit">Rechercher</button></form>
+</div>
+<div class="filters"><div class="chips" aria-label="Catégories"><button [class.selected]="!category" [attr.aria-pressed]="!category" (click)="byCategory('')">Tout</button>
+@for (c of categories; track c.id) { <button [class.selected]="category === c.id.toString()" [attr.aria-pressed]="category === c.id.toString()" (click)="byCategory(c.id.toString())">{{c.name}}</button> }</div>
+<label class="sort">Trier par <select [(ngModel)]="sort" (change)="filter()"><option value="">Nom</option><option value="PriceAce">Prix croissant</option><option value="PriceDce">Prix décroissant</option></select></label></div>
+@if (error) { <p class="notice error" role="alert">{{error}}</p> }
+@if (loading) { <p role="status">Chargement du catalogue…</p> }
+@else if (result) {
+  <p class="meta" aria-live="polite">{{result.totalCount}} produit{{result.totalCount > 1 ? 's' : ''}}</p>
+  <div class="product-grid">
+  @for (p of result.data; track p.id) {
+    <a class="product-card" [routerLink]="['/produit', p.id]"><div class="card-image">
+      @if (p.photos[0]; as image) { <img [src]="image.imageName" [alt]="p.name" loading="lazy"> } @else { <span>Photo indisponible</span> }
+    </div><div class="card-copy"><span class="overline">{{p.categoryName}}</span><h2>{{p.name}}</h2>
+    <span class="price">{{p.newPrice | currency:'EUR'}}</span> @if (p.oldPrice > p.newPrice) { <del>{{p.oldPrice | currency:'EUR'}}</del> }</div></a>
+  } @empty { <p>Aucun produit sur cette page. Modifiez vos filtres ou revenez au catalogue.</p> }
+  </div>
+  @if (page > 1 || result.totalCount > result.pageSize) {
+    <nav class="pager" aria-label="Pages du catalogue"><button (click)="filter(page-1)" [disabled]="page <= 1">Précédent</button><span>Page {{page}}</span>
+    <button (click)="filter(page+1)" [disabled]="page * result.pageSize >= result.totalCount">Suivant</button></nav>
+  }
+}
+</section>
